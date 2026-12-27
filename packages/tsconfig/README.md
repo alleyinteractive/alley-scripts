@@ -37,7 +37,9 @@ including:
 * `jsx`: `react-jsx` - Emit `.js` files with the JSX changed to `_jsx` calls
 * `module`: `esnext` - See [module](https://www.typescriptlang.org/tsconfig#module)
   for more information.
-* `moduleResolution`: `node` - See
+* `moduleResolution`: `bundler` - Resolves imports the way a bundler does:
+  package.json `exports` and `imports` are honored and relative imports need no
+  file extension. Requires TypeScript 5.0 or later. See
   [moduleResolution](https://www.typescriptlang.org/tsconfig#moduleResolution)
   for more information.
 * `noImplicitAny`: `true` - Ensures that all variables have an explicit type.
@@ -69,6 +71,30 @@ to your `tsconfig.json` file:
   }
 }
 ```
+
+### Module Resolution
+
+The configuration assumes the code is built by a bundler (webpack, Vite and
+similar), so it sets `module` to `esnext` and `moduleResolution` to `bundler`.
+`module` and `moduleResolution` work as a pair. If your project overrides one of
+them, set the other as well:
+
+* Code that Node.js runs directly, without a bundler:
+
+  ```json
+  {
+    "extends": "@alleyinteractive/tsconfig/base.json",
+    "compilerOptions": {
+      "module": "nodenext",
+      "moduleResolution": "nodenext"
+    }
+  }
+  ```
+
+* A project that sets `module` to `commonjs`: TypeScript 5.x does not allow
+  `commonjs` together with `bundler` (error TS5095), so on TypeScript 5.x also
+  set `"moduleResolution": "node10"`. TypeScript 6.0 and later accept the
+  combination, and deprecate `node10`.
 
 ## Changelog
 
