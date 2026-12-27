@@ -38,17 +38,11 @@
     "format:check": "oxfmt -c oxfmt.config.ts . --check",
     "lint": "oxlint -c oxlint.config.ts ."
   },
-  "devDependencies": {
-    "oxfmt": "^0.43",
-    "oxlint": "^1.52",
-    "oxlint-plugin-eslint": "^1.59",
-    "oxlint-tsgolint": "^0.22"
-  },
-  "peerDependencies": {
-    "oxfmt": "^0.43",
-    "oxlint": "^1.52",
-    "oxlint-plugin-eslint": "^1.59",
-    "oxlint-tsgolint": "^0.22"
+  "dependencies": {
+    "oxfmt": "~0.43.0",
+    "oxlint": "~1.58.0",
+    "oxlint-plugin-eslint": "~1.59.0",
+    "oxlint-tsgolint": "~0.22.1"
   },
   "engines": {
     "node": ">=22.0.0 <26.0.0",

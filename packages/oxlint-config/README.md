@@ -12,6 +12,10 @@ This package adheres to semantic versioning and is released on https://www.npmjs
 npm install --save-dev @alleyinteractive/oxlint-config
 ```
 
+This installs Oxlint, Oxfmt, the type-aware engine (`oxlint-tsgolint`) and `oxlint-plugin-eslint` at the versions this configuration was tested with. You do not need to add them to your project.
+
+Oxlint can add rules and make breaking changes in a minor release, so the package allows patch updates of the tools only. A newer Oxlint arrives with a new release of this package.
+
 ## Usage
 
 ### Linting (Oxlint)
