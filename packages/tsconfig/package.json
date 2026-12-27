@@ -3,6 +3,9 @@
   "version": "0.3.0",
   "description": "Shared Typescript Configuration",
   "main": "base.json",
+  "files": [
+    "base.json"
+  ],
   "scripts": {
     "build": "",
     "lint": "",

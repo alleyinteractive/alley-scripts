@@ -12,3 +12,5 @@ This is a breaking change for projects that extend the configuration:
 - Code that Node.js runs without a bundler should set both `"module": "nodenext"` and `"moduleResolution": "nodenext"`.
 
 Projects that already set `moduleResolution` themselves see no change. To keep the previous behavior for now, set `"moduleResolution": "node10"` in the project's `tsconfig.json`; on TypeScript 6.0 that also needs `"ignoreDeprecations": "6.0"`, and it does not work on TypeScript 7.0.
+
+The package now publishes only `base.json`. Earlier releases also shipped compiled files that a type check in this repository had written into the package folder.
