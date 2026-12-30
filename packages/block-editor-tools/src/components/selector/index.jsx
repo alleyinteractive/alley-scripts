@@ -182,10 +182,13 @@ const Selector = ({
    * Handles mouse down.
    */
   useEffect(() => {
-    if (ref) {
-      document.addEventListener('mousedown', handleClick);
-    }
-    return () => document.removeEventListener('mousedown', handleClick);
+    // Gutenberg can render the selector in a canvas iframe. Mouse events
+    // in that document do not bubble to the editor toolbar's document.
+    const { ownerDocument } = ref.current;
+    const parentDocument = ownerDocument.defaultView?.frameElement?.ownerDocument;
+    const documents = parentDocument ? [ownerDocument, parentDocument] : [ownerDocument];
+    documents.forEach((doc) => doc.addEventListener('mousedown', handleClick));
+    return () => documents.forEach((doc) => doc.removeEventListener('mousedown', handleClick));
   });
 
   /**
