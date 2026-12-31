@@ -10,6 +10,9 @@ module.exports = {
   },
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
+    // Some dependencies have their own copy of React. Hooks work only if there is one copy.
+    '^react$': require.resolve('react'),
+    '^react-dom$': require.resolve('react-dom'),
   },
   modulePathIgnorePatterns: [
     '<rootDir>/dist/',

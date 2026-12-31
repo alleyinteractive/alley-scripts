@@ -18,6 +18,7 @@ import Post from './post';
 
 interface PostListProps {
   baseUrl: string;
+  debounceDelay?: number;
   filters?: React.ReactNode;
   format?: 'grid' | 'list';
   searchRender?: (post: object) => JSX.Element;
@@ -126,6 +127,7 @@ const LoadMore = styled.div`
  */
 const PostList = ({
   baseUrl,
+  debounceDelay = 500,
   filters,
   format,
   searchRender,
@@ -136,13 +138,28 @@ const PostList = ({
   const [isUpdating, setIsUpdating] = useState(false);
   // eslint-disable-next-line camelcase
   const [listposts, setListposts] = useState<WP_REST_API_Search_Results>([]);
-  const [initialLoad, setInitialLoad] = useState(false);
   const [totalPages, setTotalPages] = useState(0);
   const [pathParams, setPathParams] = useState({
     searchValue: '',
     page: 1,
   });
   const abortControllerRef = useRef<AbortController | null>(null);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /**
+   * Cancels the search that is waiting to start and the request that is in flight, if any.
+   */
+  const cancelPendingSearch = useCallback(() => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+  }, []);
 
   /**
    * Gets the posts based on the params.
@@ -175,15 +192,7 @@ const PostList = ({
       return path;
     }
 
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-      abortControllerRef.current = null;
-    }
-
-    if (params.searchValue && params.searchValue.length <= 2) {
-      setIsUpdating(false);
-      return;
-    }
+    cancelPendingSearch();
 
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
@@ -205,7 +214,13 @@ const PostList = ({
       if (abortController.signal.aborted) {
         return;
       }
+      setIsUpdating(false);
       throw error;
+    }
+
+    // The request can finish even though it was canceled, such as when the response was preloaded.
+    if (abortController.signal.aborted) {
+      return;
     }
 
     setTotalPages(parseInt(
@@ -214,19 +229,10 @@ const PostList = ({
       10,
     ));
     // eslint-disable-next-line camelcase
-    let posts = result as any as WP_REST_API_Search_Results;
-    if (params.page > 1) {
-      posts = [
-        ...listposts,
-        // eslint-disable-next-line camelcase
-        ...result as any as WP_REST_API_Search_Results,
-      ];
-    }
-    // @ts-ignore
-    // eslint-disable-next-line camelcase
-    setListposts(posts as any as WP_REST_API_Search_Results);
+    const posts = result as any as WP_REST_API_Search_Results;
+    setListposts((current) => (params.page > 1 ? [...current, ...posts] : posts));
     setIsUpdating(false);
-  }, [listposts, baseUrl, suppressPostIds]);
+  }, [baseUrl, cancelPendingSearch, suppressPostIds]);
 
   /**
    * Loads more posts.
@@ -241,46 +247,56 @@ const PostList = ({
   };
 
   /**
-   * Handles a change to the search text string.
-   * @param {event} event - The event from typing in the text box.
+   * Starts a new search, replacing the current results.
+   *
+   * @param {string} value The search text.
+   * @param {number} delay How long to wait before sending the request, in milliseconds.
    */
-  const handleSearchTextChange = (value: string) => {
+  const startSearch = (value: string, delay: number) => {
     const newParams = {
-      ...pathParams,
       searchValue: value,
       page: 1,
     };
+
+    // The current results are for different search text, so remove them right away.
+    cancelPendingSearch();
     setPathParams(newParams);
-    getPosts(newParams);
+    setListposts([]);
+    setTotalPages(0);
+
+    // Wait for at least three characters.
+    if (value && value.length <= 2) {
+      setIsUpdating(false);
+      return;
+    }
+
+    // Show the loading state during the delay, not only during the request.
+    setIsUpdating(true);
+
+    if (delay > 0) {
+      debounceTimerRef.current = setTimeout(() => getPosts(newParams), delay);
+    } else {
+      getPosts(newParams);
+    }
   };
 
-  // Load posts on page load.
-  useEffect(() => {
-    if (!initialLoad) {
-      setInitialLoad(true);
-      getPosts(pathParams);
-    }
-  }, [getPosts, initialLoad, pathParams]);
-
-  /*
-   * Cancel the pending request when the modal closes. The modal unmounts this
-   * component when it closes, and React calls the returned cleanup function
-   * only on unmount because the dependency array is empty. The cleanup reads
-   * the ref when it runs, so it cancels the newest request.
+  /**
+   * Handles a change to the search text string.
+   *
+   * @param {string} value The search text.
    */
-  useEffect(() => {
-    const cancelPendingRequest = () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-    };
+  const handleSearchTextChange = (value: string) => {
+    // Clearing the text goes back to the default list, so there is no more typing to wait for.
+    startSearch(value, value ? debounceDelay : 0);
+  };
 
-    return cancelPendingRequest;
-  }, []);
-
+  // Load posts when the modal opens and when the URL changes, such as from a custom filter.
   useEffect(() => {
-    handleSearchTextChange(pathParams.searchValue);
+    startSearch(pathParams.searchValue, 0);
   }, [baseUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Cancel the pending search when the modal closes, which unmounts this component.
+  useEffect(() => cancelPendingSearch, [cancelPendingSearch]);
 
   const filterDiv = useRef<HTMLDivElement>(null);
   const modalHeight = window.innerWidth < 600 ? '95vh' : '70vh';

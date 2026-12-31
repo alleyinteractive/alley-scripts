@@ -11,6 +11,7 @@ import PostList from './post-list';
 interface SearchModalProps {
   baseUrl: string;
   closeModal: () => void;
+  debounceDelay?: number;
   filters?: React.ReactNode;
   format?: 'grid' | 'list';
   modalTitle: string;
@@ -51,6 +52,7 @@ const Buttons = styled.div`
 const SearchModal = ({
   baseUrl,
   closeModal,
+  debounceDelay,
   filters,
   format = 'grid',
   modalTitle,
@@ -78,6 +80,7 @@ const SearchModal = ({
     >
       <PostList
         baseUrl={baseUrl}
+        debounceDelay={debounceDelay}
         format={format}
         selected={selected ?? 0}
         setSelected={setSelected}
