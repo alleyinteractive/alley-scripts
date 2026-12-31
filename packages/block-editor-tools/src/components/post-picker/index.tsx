@@ -20,6 +20,7 @@ import Post from './post';
 interface PostPickerProps {
   allowedTypes?: string[];
   className?: string;
+  debounceDelay?: number;
   filters?: React.ReactNode;
   getPostType?: (id: number) => string;
   modalTitle?: string;
@@ -62,6 +63,7 @@ const StyledNotice = styled(Notice)`
 const PostPicker = ({
   allowedTypes,
   className,
+  debounceDelay = 500,
   filters,
   getPostType,
   modalTitle = __('Select Post', 'alley-scripts'),
@@ -186,6 +188,7 @@ const PostPicker = ({
         <SearchModal
           closeModal={closeModal}
           baseUrl={baseUrl}
+          debounceDelay={debounceDelay}
           format={modalFormat}
           modalTitle={modalTitle}
           onUpdate={onUpdate}

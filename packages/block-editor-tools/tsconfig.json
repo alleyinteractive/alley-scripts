@@ -10,7 +10,8 @@
     }
   },
   "exclude": [
-    "**/*.stories.tsx"
+    "**/*.stories.tsx",
+    "**/*.test.tsx"
   ],
   "include": [
     "src/**/*"
